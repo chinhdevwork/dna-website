@@ -1,710 +1,382 @@
 "use client";
+
 import Link from "next/link";
-import type React from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Globe, Github, Copy, Check, Star } from "lucide-react";
-import { useEffect, useState, useMemo, useCallback, memo } from "react";
-import { motion, AnimatePresence, easeOut } from "framer-motion";
+import { Globe, ArrowRight, PhoneCall, ShieldCheck, Sparkles } from "lucide-react";
 
 import { ModeToggle } from "../ModeToggle";
-import { useTranslations } from "next-intl";
-import OmitRTL from "../OmmitRlt";
 import LanguageSwitcher from "../LanguageSwitcher";
 
-// Constants moved outside component to prevent recreation
-const GITHUB_URL = "https://github.com/S0vers/next-app-i18n-starter";
-const ANIMATION_DURATION = 0.2;
-const COPY_TIMEOUT = 2000;
+const NAV_LINKS = [
+  { label: "Features", href: "#features" },
+  { label: "Pricing", href: "#pricing" },
+  { label: "Book Demo", href: "#demo" },
+];
 
-// Animation variants - memoized outside component
-const ANIMATION_VARIANTS = {
-  container: {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.05,
-        delayChildren: 0.1,
-      },
-    },
+const FEATURES = [
+  {
+    title: "24/7 appointment setting",
+    description:
+      "Answer every call, capture new patient details, and book chair time directly into your scheduler.",
+    icon: PhoneCall,
   },
-  item: {
-    hidden: { opacity: 0, y: 10 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: {
-        duration: 0.4,
-        ease: easeOut,
-      },
-    },
+  {
+    title: "Instant customer support",
+    description:
+      "Handle post-op questions, billing FAQs, and insurance verifications with consistent, compliant responses.",
+    icon: ShieldCheck,
   },
-  icon: {
-    initial: { scale: 0, rotate: 180 },
-    animate: { scale: 1, rotate: 0 },
-    exit: { scale: 0, rotate: -180 },
-    transition: { duration: ANIMATION_DURATION },
+  {
+    title: "Sales qualification",
+    description:
+      "Qualify high-value cosmetic and implant leads, then route hot prospects to your team in real time.",
+    icon: Sparkles,
   },
-  check: {
-    initial: { scale: 0, rotate: -180 },
-    animate: { scale: 1, rotate: 0 },
-    exit: { scale: 0, rotate: 180 },
-    transition: { duration: ANIMATION_DURATION },
+];
+
+const PRICING = [
+  {
+    name: "Starter",
+    price: "$349",
+    cadence: "/month",
+    description: "Perfect for single-location practices getting started with AI voice.",
+    features: [
+      "Up to 600 minutes",
+      "1 voice agent",
+      "Appointment booking integrations",
+      "Call transcripts & summaries",
+    ],
   },
-  card: {
-    initial: { opacity: 0, y: 10 },
-    animate: { opacity: 1, y: 0 },
-    exit: { opacity: 0, y: -10 },
-    transition: { duration: ANIMATION_DURATION },
+  {
+    name: "Growth",
+    price: "$749",
+    cadence: "/month",
+    description: "Scale coverage across multiple departments and after-hours calls.",
+    features: [
+      "Up to 2,000 minutes",
+      "3 voice agents",
+      "Insurance & billing workflows",
+      "Priority onboarding",
+    ],
+    featured: true,
   },
-};
+  {
+    name: "Enterprise",
+    price: "Custom",
+    cadence: "",
+    description: "For multi-location DSOs with advanced compliance and analytics needs.",
+    features: [
+      "Unlimited minutes",
+      "Custom integrations",
+      "Dedicated success manager",
+      "HIPAA & SOC 2 reports",
+    ],
+  },
+];
 
-// Custom hook for copy functionality
-const useCopyToClipboard = (text: string) => {
-  const [isCopied, setIsCopied] = useState(false);
-
-  const copy = useCallback(async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setIsCopied(true);
-      setTimeout(() => setIsCopied(false), COPY_TIMEOUT);
-    } catch (error) {
-      console.error("Failed to copy text:", error);
-    }
-  }, [text]);
-
-  return { isCopied, copy };
-};
-
-// Optimized CopyableCode component
-const CopyableCode = memo<{ children: string }>(({ children }) => {
-  const { isCopied, copy } = useCopyToClipboard(children);
-
-  return (
-    <motion.div
-      className="relative group"
-      whileHover={{ scale: 1.01 }}
-      transition={{ duration: ANIMATION_DURATION }}
-    >
-      <pre className="bg-gray-100 dark:bg-gray-700 p-2 sm:p-3 rounded text-xs sm:text-sm overflow-x-auto transition-all duration-300 group-hover:bg-gray-200 dark:group-hover:bg-gray-600">
-        <code className="font-mono">{children}</code>
-      </pre>
-      <motion.div
-        initial={{ opacity: 0, scale: 0.8 }}
-        animate={{ opacity: 1, scale: 1 }}
-        whileHover={{ scale: 1.05 }}
-        whileTap={{ scale: 0.95 }}
-        className="absolute top-1 right-1 sm:top-2 sm:right-2"
-      >
-        <Button
-          variant="outline"
-          size="icon"
-          className="h-6 w-6 sm:h-7 sm:w-7 backdrop-blur-sm bg-background/80 border-border/50 hover:bg-background/90 transition-all duration-200"
-          onClick={copy}
-          aria-label="Copy code"
-        >
-          <AnimatePresence mode="wait" initial={false}>
-            {isCopied ? (
-              <motion.div key="check" {...ANIMATION_VARIANTS.check}>
-                <Check className="h-3 w-3 sm:h-4 sm:w-4" />
-              </motion.div>
-            ) : (
-              <motion.div key="copy" {...ANIMATION_VARIANTS.icon}>
-                <Copy className="h-3 w-3 sm:h-4 sm:w-4" />
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </Button>
-      </motion.div>
-    </motion.div>
-  );
-});
-
-CopyableCode.displayName = "CopyableCode";
-
-// Optimized InstallationStep component
-const InstallationStep = memo<{
-  description: string;
-  code: string;
-  delay?: number;
-  omitRTL?: boolean;
-}>(({ description, code, delay = 0, omitRTL = false }) => {
-  const stepVariants = useMemo(
-    () => ({
-      initial: { opacity: 0, x: -20 },
-      animate: { opacity: 1, x: 0 },
-      transition: { delay },
-    }),
-    [delay]
-  );
-
-  return (
-    <motion.div className="space-y-1 sm:space-y-2" {...stepVariants}>
-      <p className="text-xs sm:text-sm font-medium text-muted-foreground leading-relaxed">
-        {description}
-      </p>
-      <OmitRTL omitRTL={omitRTL}>
-        <CopyableCode>{code}</CopyableCode>
-      </OmitRTL>
-    </motion.div>
-  );
-});
-
-InstallationStep.displayName = "InstallationStep";
-
-// Optimized TabCard component
-const TabCard = memo<{
-  title: string;
-  children: React.ReactNode;
-  contentKey: string;
-}>(({ title, children, contentKey }) => (
-  <motion.div key={contentKey} {...ANIMATION_VARIANTS.card}>
-    <Card className="border-border/50 shadow-md hover:shadow-lg transition-shadow duration-300 h-full">
-      <CardHeader className="pb-2 sm:pb-3">
-        <CardTitle className="text-sm sm:text-base font-semibold">
-          {title}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="pt-0 space-y-3 sm:space-y-4">
-        {children}
-      </CardContent>
-    </Card>
-  </motion.div>
-));
-
-TabCard.displayName = "TabCard";
-
-// Hero section component
-const HeroSection = memo<{
-  translations: Translations;
-  isMobile: boolean;
-}>(({ translations, isMobile }) => (
-  <motion.div
-    className={`${
-      isMobile
-        ? "text-center space-y-4 sm:space-y-6"
-        : "lg:col-span-1 xl:col-span-2 2xl:col-span-3 flex flex-col justify-center space-y-6"
-    }`}
-    variants={ANIMATION_VARIANTS.container}
-    initial="hidden"
-    animate="visible"
-  >
-    <motion.div
-      className={`space-y-3 sm:space-y-4 ${
-        isMobile ? "text-center" : "text-left"
-      }`}
-      variants={ANIMATION_VARIANTS.item}
-    >
-      <motion.h1
-        className={`font-bold tracking-tight bg-gradient-to-r from-foreground to-foreground/80 bg-clip-text ${
-          isMobile
-            ? "text-2xl sm:text-3xl md:text-4xl"
-            : "text-3xl xl:text-4xl 2xl:text-5xl"
-        }`}
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.6, delay: 0.1 }}
-      >
-        {translations.title}
-      </motion.h1>
-      <motion.p
-        className={`text-gray-500 dark:text-gray-400 leading-relaxed ${
-          isMobile
-            ? "text-sm sm:text-base max-w-2xl mx-auto"
-            : "text-base xl:text-lg max-w-lg"
-        }`}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.6, delay: 0.2 }}
-      >
-        {translations.description}
-      </motion.p>
-    </motion.div>
-
-    <motion.div
-      className={`flex gap-3 sm:gap-4 ${
-        isMobile ? "justify-center flex-wrap" : "flex-wrap"
-      }`}
-      variants={ANIMATION_VARIANTS.item}
-    >
-      <ActionButton href={GITHUB_URL} variant="primary" icon={Github}>
-        <span className={isMobile ? "hidden xs:inline" : ""}>
-          {translations.cloneRepository}
-        </span>
-        {isMobile && <span className="xs:hidden">Clone</span>}
-      </ActionButton>
-
-      <ActionButton href={GITHUB_URL} variant="outline" icon={Star}>
-        <span className={isMobile ? "hidden xs:inline" : ""}>
-          {translations.leaveStar}
-        </span>
-        {isMobile && <span className="xs:hidden">Star</span>}
-      </ActionButton>
-    </motion.div>
-  </motion.div>
-));
-
-HeroSection.displayName = "HeroSection";
-
-// Action button component
-const ActionButton = memo<{
-  href: string;
-  variant: "primary" | "outline";
-  icon: React.ComponentType<{ className?: string }>;
-  children: React.ReactNode;
-}>(({ href, variant, icon: Icon, children }) => (
-  <motion.div
-    whileHover={{ scale: 1.05 }}
-    whileTap={{ scale: 0.95 }}
-    transition={{ duration: ANIMATION_DURATION }}
-  >
-    <Button
-      asChild
-      size="sm"
-      variant={variant === "outline" ? "outline" : undefined}
-      className={`sm:size-default transition-all duration-300 ${
-        variant === "primary"
-          ? "bg-primary hover:bg-primary/90 shadow-lg hover:shadow-xl"
-          : "hover:shadow-md"
-      }`}
-    >
-      <Link href={href} target="_blank" rel="noopener noreferrer">
-        <Icon className="mr-2 h-4 w-4" />
-        {children}
-      </Link>
-    </Button>
-  </motion.div>
-));
-
-ActionButton.displayName = "ActionButton";
-
-// Main component
 export default function HomeIndex() {
-  const t = useTranslations("Index");
-  const f = useTranslations("Footer");
-  const [isRTL, setIsRTL] = useState(false);
-
-  // Translations object (no need for useMemo)
-  const translations = {
-    boilerplateName: t("boilerplateName"),
-    title: t("title"),
-    description: t("description"),
-    cloneRepository: t("cloneRepository"),
-    leaveStar: t("leaveStar"),
-    howToUse: t("howToUse"),
-    installation: t("installation"),
-    omitrtlUsage: t("omitrtlUsage"),
-    contribute: t("contribute"),
-    gettingStarted: t("gettingStarted"),
-    howToContribute: t("howToContribute"),
-    OmitRTLInstruction: t("OmitRTLInstruction"),
-    installationSteps: {
-      cloneRepository: t("installationSteps.cloneRepository"),
-      installDependencies: t("installationSteps.installDependencies"),
-      startDevServer: t("installationSteps.startDevServer"),
-    },
-    contributeSteps: {
-      fork: t("contributeSteps.fork"),
-      createBranch: t("contributeSteps.createBranch"),
-      commit: t("contributeSteps.commit"),
-      push: t("contributeSteps.push"),
-      pullRequest: t("contributeSteps.pullRequest"),
-    },
-  };
-
-  // Footer translations (no need for useMemo)
-  const footerTranslations = {
-    copyright: f("copyright"),
-    githubLink: f("githubLink"),
-  };
-
-  // Code examples (define as constant outside component)
-  const codeExamples = CODE_EXAMPLES;
-
-  // Simplified RTL detection
-  useEffect(() => {
-    setIsRTL(document.documentElement.dir === "rtl");
-  }, []);
-
-  // Optimized scroll management
-  useEffect(() => {
-    const originalOverflow = document.documentElement.style.overflow;
-    document.documentElement.style.overflow = "hidden";
-
-    const timer = setTimeout(() => {
-      document.documentElement.style.overflow = originalOverflow || "auto";
-    }, 1000);
-
-    return () => {
-      clearTimeout(timer);
-      document.documentElement.style.overflow = originalOverflow || "auto";
-    };
-  }, []);
-
   return (
-    <div className="flex flex-col min-h-screen overflow-hidden">
-      {/* Header */}
-      <motion.header
-        initial={{ opacity: 0, y: -10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-        className="w-full border-b backdrop-blur-sm bg-background/95 flex-shrink-0"
-      >
-        <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="h-12 sm:h-14 lg:h-16 flex items-center justify-between">
-            <motion.div
-              whileHover={{ scale: 1.02 }}
-              transition={{ duration: ANIMATION_DURATION }}
-            >
+    <div className="min-h-screen bg-background text-foreground">
+      <header className="sticky top-0 z-30 w-full border-b border-border/60 bg-background/80 backdrop-blur">
+        <div className="container mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+          <Link href="#" className="flex items-center gap-2 font-semibold">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+              <Globe className="h-5 w-5" />
+            </span>
+            <span className="text-lg">Dental Voice AI</span>
+          </Link>
+          <nav className="hidden items-center gap-6 text-sm text-muted-foreground md:flex">
+            {NAV_LINKS.map((link) => (
               <Link
-                className="flex items-center justify-center group"
-                href="#"
-                aria-label="Home"
+                key={link.href}
+                href={link.href}
+                className="transition-colors hover:text-foreground"
               >
-                <motion.div
-                  whileHover={{ rotate: 360 }}
-                  transition={{ duration: 0.6 }}
-                >
-                  <Globe className="h-5 w-5 sm:h-6 sm:w-6 mr-2 text-primary" />
-                </motion.div>
-                <span className="font-bold text-base sm:text-lg lg:text-xl group-hover:text-primary transition-colors duration-300">
-                  {translations.boilerplateName}
-                </span>
+                {link.label}
               </Link>
-            </motion.div>
-            <nav className="flex gap-2 sm:gap-3 lg:gap-4">
-              <motion.div
-                initial={{ opacity: 0, x: 10 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.2, duration: 0.3 }}
-              >
-                <LanguageSwitcher />
-              </motion.div>
-              <motion.div
-                initial={{ opacity: 0, x: 10 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.3, duration: 0.3 }}
-              >
-                <ModeToggle />
-              </motion.div>
-            </nav>
+            ))}
+          </nav>
+          <div className="flex items-center gap-2">
+            <LanguageSwitcher />
+            <ModeToggle />
           </div>
         </div>
-      </motion.header>
+      </header>
 
-      {/* Main Content */}
-      <main className="flex-1 w-full overflow-hidden">
-        <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-full max-h-screen">
-          <div className="h-full py-4 sm:py-6 lg:py-8">
-            {/* Mobile and Tablet Layout */}
-            <div className="lg:hidden space-y-6 sm:space-y-8">
-              <HeroSection translations={translations} isMobile={true} />
-
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.3 }}
-              >
-                <motion.h2
-                  className="text-xl sm:text-2xl font-bold tracking-tight text-center mb-4 sm:mb-6"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.4, delay: 0.4 }}
-                >
-                  {translations.howToUse}
-                </motion.h2>
-
-                <TabsSection
-                  translations={translations}
-                  codeExamples={codeExamples}
-                  isRTL={isRTL}
-                  isMobile={true}
-                />
-              </motion.div>
+      <main>
+        <section className="relative overflow-hidden">
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(59,130,246,0.18),_transparent_55%)]" />
+          <div className="container relative mx-auto flex max-w-6xl flex-col gap-10 px-4 pb-20 pt-16 sm:px-6 lg:flex-row lg:items-center lg:pt-20">
+            <div className="flex-1 space-y-6">
+              <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
+                New: AI agents built for dental front desks
+              </span>
+              <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl">
+                Modern AI voice agents that fill your schedule while you focus on care.
+              </h1>
+              <p className="text-lg text-muted-foreground">
+                Automate appointment setting, customer support, and sales qualification with
+                human-sounding AI trained for dental practices. Capture every call, respond in
+                seconds, and never miss a revenue opportunity.
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <Button size="lg" className="gap-2">
+                  Book a demo
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+                <Button size="lg" variant="outline">
+                  See pricing
+                </Button>
+              </div>
+              <div className="grid gap-4 text-sm text-muted-foreground sm:grid-cols-3">
+                <div className="rounded-xl border border-border/60 bg-background/80 p-4">
+                  <p className="text-xl font-semibold text-foreground">92%</p>
+                  <p>Call answer rate after-hours</p>
+                </div>
+                <div className="rounded-xl border border-border/60 bg-background/80 p-4">
+                  <p className="text-xl font-semibold text-foreground">4.8x</p>
+                  <p>Faster lead qualification</p>
+                </div>
+                <div className="rounded-xl border border-border/60 bg-background/80 p-4">
+                  <p className="text-xl font-semibold text-foreground">+32%</p>
+                  <p>More booked appointments</p>
+                </div>
+              </div>
             </div>
-
-            {/* Desktop Layout */}
-            <div className="hidden lg:grid lg:grid-cols-2 xl:grid-cols-5 2xl:grid-cols-7 gap-6 xl:gap-8 h-full">
-              <HeroSection translations={translations} isMobile={false} />
-
-              <motion.div
-                className="lg:col-span-1 xl:col-span-3 2xl:col-span-4 flex flex-col"
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.6, delay: 0.3 }}
-              >
-                <motion.h2
-                  className="text-2xl xl:text-3xl font-bold tracking-tight text-left mb-6"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.4, delay: 0.4 }}
-                >
-                  {translations.howToUse}
-                </motion.h2>
-
-                <motion.div
-                  className="flex-1"
-                  initial={{ opacity: 0, y: 15 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.4, delay: 0.5 }}
-                >
-                  <TabsSection
-                    translations={translations}
-                    codeExamples={codeExamples}
-                    isRTL={isRTL}
-                    isMobile={false}
-                  />
-                </motion.div>
-              </motion.div>
+            <div className="flex-1">
+              <div className="rounded-3xl border border-border/60 bg-gradient-to-br from-muted/30 to-muted/5 p-6 shadow-2xl">
+                <div className="space-y-6 rounded-2xl bg-background/80 p-6">
+                  <div className="space-y-2">
+                    <p className="text-sm font-semibold text-muted-foreground">
+                      Live call preview
+                    </p>
+                    <h2 className="text-2xl font-semibold">
+                      “Hi Sarah, I can book you for Tuesday at 2 PM or Thursday at 10 AM.”
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                      The AI agent confirms insurance, captures reason for visit, and sends a
+                      confirmation text instantly.
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-border/60 bg-muted/30 p-4 text-sm">
+                    <p className="font-medium text-foreground">Next actions</p>
+                    <ul className="mt-3 space-y-2 text-muted-foreground">
+                      <li>• Appointment booked in Dentrix</li>
+                      <li>• Intake form sent via SMS</li>
+                      <li>• Follow-up call queued if no response</li>
+                    </ul>
+                  </div>
+                  <div className="flex items-center justify-between text-xs text-muted-foreground">
+                    <span>HIPAA-ready call handling</span>
+                    <span>Avg response time: 0.8s</span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
+        </section>
+
+        <section id="features" className="border-t border-border/60 bg-muted/10">
+          <div className="container mx-auto max-w-6xl px-4 py-16 sm:px-6">
+            <div className="max-w-2xl space-y-3">
+              <p className="text-sm font-semibold uppercase tracking-wide text-primary">
+                Built for dental teams
+              </p>
+              <h2 className="text-3xl font-semibold">Three core use cases, one platform</h2>
+              <p className="text-muted-foreground">
+                Replace missed calls with a trusted AI assistant that understands your workflows
+                and keeps patients cared for.
+              </p>
+            </div>
+            <div className="mt-10 grid gap-6 lg:grid-cols-3">
+              {FEATURES.map((feature) => (
+                <Card key={feature.title} className="border-border/60 bg-background/80">
+                  <CardHeader>
+                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                      <feature.icon className="h-5 w-5" />
+                    </div>
+                    <CardTitle className="mt-4 text-xl">{feature.title}</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-sm text-muted-foreground">{feature.description}</p>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="pricing" className="border-t border-border/60">
+          <div className="container mx-auto max-w-6xl px-4 py-16 sm:px-6">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+              <div className="max-w-2xl space-y-3">
+                <p className="text-sm font-semibold uppercase tracking-wide text-primary">
+                  Simple pricing
+                </p>
+                <h2 className="text-3xl font-semibold">Plans designed for every practice</h2>
+                <p className="text-muted-foreground">
+                  Start quickly and scale as your call volume grows. All plans include reporting,
+                  CRM sync, and a dedicated onboarding specialist.
+                </p>
+              </div>
+              <Button variant="outline">Download pricing sheet</Button>
+            </div>
+            <div className="mt-10 grid gap-6 lg:grid-cols-3">
+              {PRICING.map((plan) => (
+                <Card
+                  key={plan.name}
+                  className={`border-border/60 ${
+                    plan.featured
+                      ? "border-primary/60 bg-primary/10 shadow-xl"
+                      : "bg-background/80"
+                  }`}
+                >
+                  <CardHeader>
+                    <CardTitle className="flex items-center justify-between">
+                      <span>{plan.name}</span>
+                      {plan.featured ? (
+                        <span className="rounded-full bg-primary px-2 py-1 text-xs font-semibold text-primary-foreground">
+                          Most popular
+                        </span>
+                      ) : null}
+                    </CardTitle>
+                    <p className="text-sm text-muted-foreground">{plan.description}</p>
+                  </CardHeader>
+                  <CardContent className="space-y-6">
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-3xl font-semibold">{plan.price}</span>
+                      <span className="text-sm text-muted-foreground">{plan.cadence}</span>
+                    </div>
+                    <ul className="space-y-2 text-sm text-muted-foreground">
+                      {plan.features.map((feature) => (
+                        <li key={feature}>• {feature}</li>
+                      ))}
+                    </ul>
+                    <Button
+                      className="w-full"
+                      variant={plan.featured ? "default" : "outline"}
+                    >
+                      Choose {plan.name}
+                    </Button>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="demo" className="border-t border-border/60 bg-muted/10">
+          <div className="container mx-auto max-w-6xl px-4 py-16 sm:px-6">
+            <div className="grid gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
+              <div className="space-y-4">
+                <p className="text-sm font-semibold uppercase tracking-wide text-primary">
+                  Book a demo
+                </p>
+                <h2 className="text-3xl font-semibold">
+                  See how AI voice agents lift your front desk workload
+                </h2>
+                <p className="text-muted-foreground">
+                  Get a live walkthrough tailored to your practice. We will map your call flows,
+                  identify quick wins, and show how to launch in as little as 2 weeks.
+                </p>
+                <div className="rounded-2xl border border-border/60 bg-background/80 p-6 text-sm text-muted-foreground">
+                  <p className="font-semibold text-foreground">What you will get</p>
+                  <ul className="mt-3 space-y-2">
+                    <li>• Call audit + missed opportunity report</li>
+                    <li>• Custom voice agent script aligned to your brand</li>
+                    <li>• Integration plan for your PMS and scheduling tools</li>
+                  </ul>
+                </div>
+              </div>
+              <Card className="border-border/60 bg-background/90">
+                <CardHeader>
+                  <CardTitle>Schedule your demo</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <form className="space-y-4">
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium" htmlFor="name">
+                        Full name
+                      </label>
+                      <input
+                        id="name"
+                        name="name"
+                        type="text"
+                        placeholder="Jordan Lee"
+                        className="w-full rounded-lg border border-border/60 bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium" htmlFor="email">
+                        Work email
+                      </label>
+                      <input
+                        id="email"
+                        name="email"
+                        type="email"
+                        placeholder="jordan@brightdental.com"
+                        className="w-full rounded-lg border border-border/60 bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium" htmlFor="size">
+                        Practice size
+                      </label>
+                      <select
+                        id="size"
+                        name="size"
+                        className="w-full rounded-lg border border-border/60 bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                      >
+                        <option>1 location</option>
+                        <option>2-5 locations</option>
+                        <option>6-15 locations</option>
+                        <option>16+ locations</option>
+                      </select>
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium" htmlFor="notes">
+                        What do you want to automate?
+                      </label>
+                      <textarea
+                        id="notes"
+                        name="notes"
+                        rows={4}
+                        placeholder="Appointment booking, recalls, insurance questions..."
+                        className="w-full resize-none rounded-lg border border-border/60 bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                      />
+                    </div>
+                    <Button className="w-full" size="lg">
+                      Book my demo
+                    </Button>
+                    <p className="text-xs text-muted-foreground">
+                      By submitting, you agree to receive communications from Dental Voice AI.
+                    </p>
+                  </form>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        </section>
       </main>
 
-      {/* Footer */}
-      <motion.footer
-        className="w-full border-t backdrop-blur-sm bg-background/95 flex-shrink-0"
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, delay: 0.6 }}
-      >
-        <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row py-3 sm:py-4 items-center justify-between gap-2">
-            <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-              {footerTranslations.copyright}
-            </p>
-            <nav>
-              <motion.div
-                whileHover={{ scale: 1.05 }}
-                transition={{ duration: ANIMATION_DURATION }}
-              >
-                <Link
-                  className="text-xs sm:text-sm hover:underline underline-offset-4 hover:text-primary transition-all duration-300"
-                  href={GITHUB_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {footerTranslations.githubLink}
-                </Link>
-              </motion.div>
-            </nav>
+      <footer className="border-t border-border/60">
+        <div className="container mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 py-6 text-sm text-muted-foreground sm:flex-row sm:px-6">
+          <p>© 2024 Dental Voice AI. All rights reserved.</p>
+          <div className="flex items-center gap-4">
+            <Link href="#" className="hover:text-foreground">
+              Privacy
+            </Link>
+            <Link href="#" className="hover:text-foreground">
+              Security
+            </Link>
+            <Link href="#" className="hover:text-foreground">
+              Contact
+            </Link>
           </div>
         </div>
-      </motion.footer>
+      </footer>
     </div>
   );
 }
-
-// Separate TabsSection component to reduce complexity
-type Translations = {
-  boilerplateName: string;
-  title: string;
-  description: string;
-  cloneRepository: string;
-  leaveStar: string;
-  howToUse: string;
-  installation: string;
-  omitrtlUsage: string;
-  contribute: string;
-  gettingStarted: string;
-  howToContribute: string;
-  OmitRTLInstruction: string;
-  installationSteps: {
-    cloneRepository: string;
-    installDependencies: string;
-    startDevServer: string;
-  };
-  contributeSteps: {
-    fork: string;
-    createBranch: string;
-    commit: string;
-    push: string;
-    pullRequest: string;
-  };
-};
-
-type CodeExamples = {
-  clone: string;
-  install: string;
-  dev: string;
-  branch: string;
-  commit: string;
-  push: string;
-  omitRTLExample: string;
-};
-
-const TabsSection = memo<{
-  translations: Translations;
-  codeExamples: CodeExamples;
-  isRTL: boolean;
-  isMobile: boolean;
-}>(({ translations, codeExamples, isRTL, isMobile }) => (
-  <Tabs
-    defaultValue="install"
-    className={`w-full ${isMobile ? "" : "h-full flex flex-col"}`}
-    dir={isRTL ? "rtl" : "ltr"}
-  >
-    <TabsList
-      className={`grid w-full grid-cols-3 bg-muted/50 backdrop-blur-sm mb-4 ${
-        isMobile ? "" : "h-12"
-      }`}
-    >
-      <TabsTrigger
-        value="install"
-        className="text-xs sm:text-sm transition-all duration-300 hover:bg-background/80 data-[state=active]:bg-background data-[state=active]:shadow-sm"
-      >
-        {translations.installation}
-      </TabsTrigger>
-      <TabsTrigger
-        value="omitrtl"
-        className="text-xs sm:text-sm transition-all duration-300 hover:bg-background/80 data-[state=active]:bg-background data-[state=active]:shadow-sm"
-      >
-        {translations.omitrtlUsage}
-      </TabsTrigger>
-      <TabsTrigger
-        value="contribute"
-        className="text-xs sm:text-sm transition-all duration-300 hover:bg-background/80 data-[state=active]:bg-background data-[state=active]:shadow-sm"
-      >
-        {translations.contribute}
-      </TabsTrigger>
-    </TabsList>
-
-    <div className={`${isMobile ? "" : "flex-1 overflow-hidden"}`}>
-      <AnimatePresence mode="wait" initial={false}>
-        <TabsContent
-          value="install"
-          key="install-tab"
-          className={`${isMobile ? "mt-0" : "h-full mt-0"}`}
-        >
-          <TabCard
-            title={translations.gettingStarted}
-            contentKey="install-content"
-          >
-            <div className="space-y-3 sm:space-y-4">
-              <InstallationStep
-                description={translations.installationSteps.cloneRepository}
-                code={codeExamples.clone}
-                delay={0.05}
-              />
-              <InstallationStep
-                description={translations.installationSteps.installDependencies}
-                code={codeExamples.install}
-                delay={0.1}
-              />
-              <InstallationStep
-                description={translations.installationSteps.startDevServer}
-                code={codeExamples.dev}
-                delay={0.15}
-                omitRTL={true}
-              />
-            </div>
-          </TabCard>
-        </TabsContent>
-
-        <TabsContent
-          value="omitrtl"
-          key="omitrtl-tab"
-          className={`${isMobile ? "mt-0" : "h-full mt-0"}`}
-        >
-          <TabCard
-            title={translations.omitrtlUsage}
-            contentKey="omitrtl-content"
-          >
-            <div className="space-y-3 sm:space-y-4">
-              <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                {translations.OmitRTLInstruction}
-              </p>
-              <OmitRTL>
-                <CopyableCode>{codeExamples.omitRTLExample}</CopyableCode>
-              </OmitRTL>
-            </div>
-          </TabCard>
-        </TabsContent>
-
-        <TabsContent
-          value="contribute"
-          key="contribute-tab"
-          className={`${isMobile ? "mt-0" : "h-full mt-0"}`}
-        >
-          <TabCard
-            title={translations.howToContribute}
-            contentKey="contribute-content"
-          >
-            <div className="space-y-3 sm:space-y-4">
-              <motion.div
-                className="space-y-1 sm:space-y-2"
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.05 }}
-              >
-                <p className="text-xs sm:text-sm font-medium text-muted-foreground">
-                  {translations.contributeSteps.fork}
-                </p>
-              </motion.div>
-
-              <InstallationStep
-                description={translations.contributeSteps.createBranch}
-                code={codeExamples.branch}
-                delay={0.1}
-              />
-
-              <InstallationStep
-                description={translations.contributeSteps.commit}
-                code={codeExamples.commit}
-                delay={0.15}
-              />
-
-              <InstallationStep
-                description={translations.contributeSteps.push}
-                code={codeExamples.push}
-                delay={0.2}
-              />
-
-              <motion.div
-                className="space-y-1 sm:space-y-2"
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.25 }}
-              >
-                <p className="text-xs sm:text-sm font-medium text-muted-foreground">
-                  {translations.contributeSteps.pullRequest}
-                </p>
-              </motion.div>
-            </div>
-          </TabCard>
-        </TabsContent>
-      </AnimatePresence>
-    </div>
-  </Tabs>
-));
-
-TabsSection.displayName = "TabsSection";
-
-// At the bottom of the file, outside the component:
-const CODE_EXAMPLES = {
-  clone: "git clone https://github.com/S0vers/next-app-i18n-starter.git",
-  install: "npm install",
-  dev: "npm run dev",
-  branch: "git checkout -b feature/your-feature",
-  commit: "git commit -am 'Add some feature'",
-  push: "git push origin feature/your-feature",
-  omitRTLExample: `import OmitRTL from './OmitRTL';
-
-function MyComponent() {
-  return (
-    <div>
-      <p>This text follows the website's direction.</p>
-      <OmitRTL omitRTL={true}>
-        <img src="/logo.png" alt="Logo" />
-        <div>
-          <h2>This content is always LTR</h2>
-          <p>Regardless of website direction.</p>
-        </div>
-      </OmitRTL>
-    </div>
-  );
-}`,
-};
